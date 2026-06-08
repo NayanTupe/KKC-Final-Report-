@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>KKC Spices | Material Traceability Ledger</title>
+    <!-- Bootstrap 5 + Font Awesome + Google Fonts -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        body {
+            background: #f3f6fc;
+            font-size: 13px;
+        }
+        .dashboard-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 12px 16px;
+        }
+        /* KPI cards compact */
+        .kpi-card-sm {
+            background: white;
+            border-radius: 16px;
+            padding: 12px 14px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            transition: all 0.1s ease;
+            border: 1px solid #e9edf2;
+        }
+        .kpi-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+            color: #5e6f8d;
+        }
+        .kpi-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #0b2b3b;
+            line-height: 1.2;
+        }
+        .badge-fy {
+            background: #eef2ff;
+            color: #1e3a8a;
+        }
+        .filter-bar {
+            background: white;
+            border-radius: 20px;
+            padding: 14px 18px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+            border: 1px solid #e2e8f0;
+        }
+        .quick-filter-btn {
+            font-size: 12px;
+            padding: 5px 12px;
+            border-radius: 30px;
+            background: #f8fafc;
+            border: 1px solid #dee2e8;
+            transition: all 0.1s;
+            font-weight: 500;
+        }
+        .quick-filter-btn.active {
+            background: #1e3a8a;
+            border-color: #1e3a8a;
+            color: white;
+        }
+        .ledger-table {
+            background: white;
+            border-radius: 20px;
+            border: 1px solid #eef2f6;
+            overflow-x: auto;
+        }
+        .table-ledger {
+            width: 100%;
+            font-size: 12px;
+            margin-bottom: 0;
+        }
+        .table-ledger th {
+            background: #f9fbfd;
+            font-weight: 600;
+            font-size: 11px;
+            color: #334155;
+            border-bottom: 1px solid #e9edf2;
+            padding: 12px 10px;
+            white-space: nowrap;
+        }
+        .table-ledger td {
+            padding: 12px 10px;
+            vertical-align: middle;
+            border-bottom: 1px solid #f0f2f5;
+            color: #1f2a44;
+        }
+        .trace-btn {
+            background: none;
+            border: none;
+            color: #2c6e9e;
+            font-size: 12px;
+            font-weight: 500;
+            padding: 4px 8px;
+            border-radius: 20px;
+            transition: 0.1s;
+        }
+        .trace-btn:hover {
+            background: #eef2ff;
+            color: #0f3b6f;
+        }
+        .auditor-toggle {
+            background: #f1f5f9;
+            border-radius: 40px;
+            padding: 3px;
+            cursor: pointer;
+        }
+        .toggle-opt {
+            padding: 6px 18px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 12px;
+        }
+        .toggle-opt.active {
+            background: white;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            color: #0f3b6f;
+        }
+        .side-panel {
+            position: fixed;
+            top: 0;
+            right: -420px;
+            width: 400px;
+            height: 100%;
+            background: white;
+            box-shadow: -4px 0 25px rgba(0,0,0,0.1);
+            z-index: 1050;
+            transition: 0.25s ease-out;
+            padding: 20px;
+            overflow-y: auto;
+            border-left: 1px solid #e2e8f0;
+        }
+        .side-panel.open {
+            right: 0;
+        }
+        .trace-chain-item {
+            border-left: 2px solid #cbd5e1;
+            padding-left: 18px;
+            margin-bottom: 16px;
+            position: relative;
+        }
+        .trace-dot {
+            position: absolute;
+            left: -6px;
+            top: 2px;
+            width: 10px;
+            height: 10px;
+            background: #2c7da0;
+            border-radius: 10px;
+        }
+        .stock-flow {
+            background: #ffffffdd;
+            border-radius: 28px;
+            backdrop-filter: blur(2px);
+        }
+        .product-summary-row {
+            border-bottom: 1px solid #edf2f7;
+            padding: 10px 0;
+        }
+        @media (max-width: 768px) {
+            .side-panel { width: 100%; right: -100%; }
+            .kpi-value { font-size: 18px; }
+        }
+        .badge-loss { background: #fee2e2; color: #b91c1c; }
+        .badge-stock { background: #e0f2fe; color: #0c4a6e; }
+        .running-stock { font-weight: 700; background: #fefce8; display: inline-block; padding: 0 6px; border-radius: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+    <!-- header + auditor mode toggle -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <div>
+            <h5 class="fw-bold mb-0"><i class="fas fa-chart-line text-primary me-2"></i>KKC Material Traceability Ledger</h5>
+            <p class="text-secondary small mb-0">Single-window ERP view | Inward → Crushing → Powdering → Repack → Outward</p>
+        </div>
+        <div class="d-flex gap-2 mt-2 mt-sm-0">
+            <div class="auditor-toggle d-flex" id="auditorToggle">
+                <span class="toggle-opt active" data-mode="normal">📄 Normal View</span>
+                <span class="toggle-opt" data-mode="auditor">🔍 Auditor View</span>
+            </div>
+            <button class="btn btn-sm btn-outline-secondary" id="resetAllFiltersBtn"><i class="fas fa-undo-alt"></i> Reset</button>
+        </div>
+    </div>
+
+    <!-- TOP KPI SECTION (compact, 8 cards) -->
+    <div class="row g-3 mb-4" id="kpiRow">
+        <!-- dynamic js will fill -->
+    </div>
+
+    <!-- SMART FILTER BAR -->
+    <div class="filter-bar mb-4">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-3 col-sm-6">
+                <label class="small fw-semibold text-secondary">Date Range</label>
+                <input type="date" class="form-control form-control-sm" id="filterStartDate">
+                <input type="date" class="form-control form-control-sm mt-1" id="filterEndDate">
+            </div>
+            <div class="col-md-2 col-sm-6">
+                <label class="small fw-semibold text-secondary">Financial Year</label>
+                <select class="form-select form-select-sm" id="filterFY">
+                    <option value="all">All FY</option>
+                    <option value="26-27">FY 2026-27</option>
+                    <option value="25-26">FY 2025-26</option>
+                </select>
+            </div>
+            <div class="col-md-2 col-sm-6">
+                <label class="small fw-semibold text-secondary">Product</label>
+                <select class="form-select form-select-sm" id="filterProduct"><option value="all">All</option></select>
+            </div>
+            <div class="col-md-2 col-sm-6">
+                <label class="small fw-semibold text-secondary">Purchase Contract</label>
+                <input type="text" class="form-control form-control-sm" id="filterPC" placeholder="PC No.">
+            </div>
+            <div class="col-md-2 col-sm-6">
+                <label class="small fw-semibold text-secondary">Sales Contract</label>
+                <input type="text" class="form-control form-control-sm" id="filterSC" placeholder="SC No.">
+            </div>
+            <div class="col-md-2 col-sm-6">
+                <label class="small fw-semibold text-secondary">Batch / Job No</label>
+                <input type="text" class="form-control form-control-sm" id="filterBatch" placeholder="INW001, CRJ...">
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            <button class="quick-filter-btn" data-range="today">Today</button>
+            <button class="quick-filter-btn" data-range="month">This Month</button>
+            <button class="quick-filter-btn" data-range="quarter">Quarter</button>
+            <button class="quick-filter-btn" data-range="fy">Current FY</button>
+            <button class="quick-filter-btn" data-range="custom">Custom</button>
+        </div>
+    </div>
+
+    <!-- MAIN LEDGER (Bank statement style) -->
+    <div class="ledger-table mb-4">
+        <div style="overflow-x: auto;">
+            <table class="table-ledger" id="ledgerTable">
+                <thead>
+                    <tr><th>Date</th><th>Ref No</th><th>Type</th><th>Product</th><th>Batch</th><th>PC</th><th>SC</th><th class="text-end">Qty In (KG)</th><th class="text-end">Qty Out (KG)</th><th class="text-end">Running Stock (KG)</th><th>Status</th><th style="width:70px">Trace</th></tr>
+                </thead>
+                <tbody id="ledgerTbody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- STOCK FLOW VISUAL + FINANCIAL YEAR SUMMARY row -->
+    <div class="row g-3 mb-4">
+        <div class="col-lg-5">
+            <div class="bg-white p-3 rounded-4 border">
+                <h6 class="fw-bold mb-2"><i class="fas fa-chart-simple"></i> Financial Year Summary</h6>
+                <div id="fySummary" class="small"></div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="bg-white p-3 rounded-4 border">
+                <h6 class="fw-bold mb-2"><i class="fas fa-arrows-spin"></i> Stock Flow (KG)</h6>
+                <div id="stockFlowVisual" class="d-flex flex-wrap justify-content-between align-items-center text-center gap-1"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRODUCT SUMMARY TABLE -->
+    <div class="bg-white rounded-4 border p-3">
+        <h6 class="fw-bold mb-3"><i class="fas fa-boxes"></i> Product Summary | Stock, Associated, Pending SC & Material Loss</h6>
+        <div class="table-responsive">
+            <table class="table table-sm table-borderless" id="productSummaryTable">
+                <thead class="bg-light"><tr><th>Product</th><th>Current Stock (KG)</th><th>Associated (KG)</th><th>Free Stock (KG)</th><th>Pending SC (KG)</th><th>Material Loss (KG)</th></tr></thead>
+                <tbody id="productSummaryBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- SIDE TRACE PANEL -->
+<div id="traceSidePanel" class="side-panel">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold">🔗 Traceability Chain</h6>
+        <button class="btn-close" id="closeTracePanel"></button>
+    </div>
+    <div id="traceContent"></div>
+</div>
+
+<script>
+    // ----------------------------------------------
+    // 1. DUMMY DATA MODEL (realistic, covering all stages)
+    // ----------------------------------------------
+    const products = ["Black Pepper Whole","Black Pepper Crushed","Black Pepper Powder","Red Chilli Whole","Red Chilli Powder","Turmeric Powder","Cumin Powder"];
+    const transactions = [];
+
+    // Helper to generate random dates in 2025-2026
+    function randDate(startYear=2025, endYear=2026){
+        let start = new Date(startYear,0,1);
+        let end = new Date(endYear,11,31);
+        let d = new Date(start.getTime() + Math.random()*(end.getTime()-start.getTime()));
+        return d.toISOString().slice(0,10);
+    }
+
+    // predefine contracts and batches
+    const pcs = ["KKC/LPC/0085/26-27","KKC/LPC/0086/26-27","KKC/LPC/0087/26-27","KKC/LPC/0088/26-27"];
+    const scs = ["KKC/LSC/0072/26-27","KKC/LSC/0073/26-27","KKC/LSC/0070/26-27"];
+    const batches = ["BP001","BP002","CR001","PW001","REP01"];
+    
+    let runningStock = 0;
+    let stockPerProduct = {};
+
+    // create realistic movement steps using fixed data to reflect PC->SC linkage
+    const baseMovements = [
+        { date:"2026-06-05", ref:"GRN/2026/06/00001", type:"INWARD", product:"Black Pepper Whole", batch:"BP001", pc:"KKC/LPC/0087/26-27", sc:"—", qtyIn:2420, qtyOut:0, status:"Completed" },
+        { date:"2026-06-05", ref:"GRN/2026/06/00002", type:"INWARD", product:"Black Pepper Whole", batch:"BP002", pc:"KKC/LPC/0086/26-27", sc:"—", qtyIn:4000, qtyOut:0, status:"Completed" },
+        { date:"2026-06-08", ref:"GRN/2026/06/00003", type:"INWARD", product:"Black Pepper Whole", batch:"BP003", pc:"KKC/LPC/0088/26-27", sc:"—", qtyIn:2000, qtyOut:0, status:"Completed" },
+        { date:"2026-06-08", ref:"CRJ001", type:"CRUSHING", product:"Black Pepper Whole", batch:"BP001", pc:"KKC/LPC/0087/26-27", sc:"KKC/LSC/0072/26-27", qtyIn:0, qtyOut:1000, status:"Processed", lossNote:true, lossQty:20 },
+        { date:"2026-06-08", ref:"CRJ001_OUT", type:"CRUSH OUTPUT", product:"Black Pepper Crushed", batch:"CR001", pc:"KKC/LPC/0087/26-27", sc:"KKC/LSC/0072/26-27", qtyIn:980, qtyOut:0, status:"Yield" },
+        { date:"2026-06-08", ref:"LOSS001", type:"MATERIAL LOSS", product:"Black Pepper", batch:"—", pc:"KKC/LPC/0087/26-27", sc:"KKC/LSC/0072/26-27", qtyIn:0, qtyOut:20, status:"Loss >2%", lossFlag:true },
+        { date:"2026-06-08", ref:"POW001", type:"POWDERING", product:"Black Pepper Crushed", batch:"CR001", pc:"KKC/LPC/0087/26-27", sc:"KKC/LSC/0072/26-27", qtyIn:0, qtyOut:970, status:"Milling" },
+        { date:"2026-06-08", ref:"POW001_OUT", type:"POWDER OUTPUT", product:"Black Pepper Powder", batch:"PW001", pc:"KKC/LPC/0087/26-27", sc:"KKC/LSC/0072/26-27", qtyIn:955, qtyOut:0, status:"Finished" },
+        { date:"2026-06-08", ref:"REP001", type:"REPACKING", product:"Black Pepper Powder", batch:"PW001", pc:"KKC/LPC/0087/26-27", sc:"KKC/LSC/0072/26-27", qtyIn:0, qtyOut:40, status:"Loss repack", lossQty:40},
+        { date:"2026-06-08", ref:"REP001_BAL", type:"REPACK BALANCE", product:"Black Pepper Powder", batch:"PW001", pc:"KKC/LPC/0087/26-27", sc:"KKC/LSC/0072/26-27", qtyIn:915, qtyOut:0, status:"To warehouse" },
+        { date:"2026-06-08", ref:"OUT001", type:"OUTWARD", product:"Black Pepper Powder", batch:"PW001", pc:"KKC/LPC/0087/26-27", sc:"KKC/LSC/0072/26-27", qtyIn:0, qtyOut:880, status:"Dispatched to VINH HUNG" },
+        { date:"2026-06-09", ref:"CRJ002", type:"CRUSHING", product:"Black Pepper Whole", batch:"BP002", pc:"KKC/LPC/0086/26-27", sc:"KKC/LSC/0070/26-27", qtyIn:0, qtyOut:2000, status:"Crushing" },
+        { date:"2026-06-10", ref:"POW002", type:"POWDERING", product:"Black Pepper Crushed", batch:"CR002", pc:"KKC/LPC/0086/26-27", sc:"KKC/LSC/0070/26-27", qtyIn:1950, qtyOut:0, status:"Powdering" }
+    ];
+
+    // Expand more transactions to populate ledger
+    let allTransactions = [];
+    let stockTracker = 0;
+    baseMovements.forEach(m => {
+        let newM = {...m};
+        if(newM.type === "INWARD") { stockTracker += newM.qtyIn; newM.runningStock = stockTracker; }
+        else if(newM.type === "OUTWARD") { stockTracker -= newM.qtyOut; newM.runningStock = stockTracker; }
+        else if(newM.type === "CRUSHING" && newM.qtyOut>0) { stockTracker -= newM.qtyOut; newM.runningStock = stockTracker; }
+        else if(newM.type === "MATERIAL LOSS") { stockTracker -= newM.qtyOut; newM.runningStock = stockTracker; }
+        else if(newM.type === "REPACKING" && newM.qtyOut>0) { stockTracker -= newM.qtyOut; newM.runningStock = stockTracker; }
+        else if(newM.type === "CRUSH OUTPUT" || newM.type === "POWDER OUTPUT" || newM.type === "REPACK BALANCE") { stockTracker += newM.qtyIn; newM.runningStock = stockTracker; }
+        else if(newM.type === "POWDERING" && newM.qtyOut) { stockTracker -= newM.qtyOut; newM.runningStock = stockTracker; }
+        else { newM.runningStock = stockTracker; }
+        
+        allTransactions.push(newM);
+        // maintain per product stock
+        let pName = newM.product;
+        if(!stockPerProduct[pName]) stockPerProduct[pName]=0;
+        if(newM.qtyIn>0) stockPerProduct[pName] += newM.qtyIn;
+        if(newM.qtyOut>0 && (newM.type === "OUTWARD"||newM.type === "MATERIAL LOSS"||newM.type === "CRUSHING"||newM.type === "POWDERING"||newM.type === "REPACKING"))
+            stockPerProduct[pName] -= newM.qtyOut;
+    });
+    
+    // add few extra records for other products
+    const extra = [
+        { date:"2026-04-10", ref:"GRN010", type:"INWARD", product:"Red Chilli Whole", batch:"RC01", pc:"KKC/LPC/0090/26-27", sc:"—", qtyIn:1500, qtyOut:0, runningStock:0 },
+        { date:"2026-04-12", ref:"CRJ_RED", type:"CRUSHING", product:"Red Chilli Whole", batch:"RC01", pc:"KKC/LPC/0090/26-27", sc:"KKC/LSC/0073/26-27", qtyIn:0, qtyOut:1400, runningStock:0, lossQty:30 },
+        { date:"2026-04-13", ref:"POW_RED", type:"POWDER OUTPUT", product:"Red Chilli Powder", batch:"RCP01", pc:"KKC/LPC/0090/26-27", sc:"KKC/LSC/0073/26-27", qtyIn:1350, qtyOut:0, runningStock:0 }
+    ];
+    extra.forEach(e => allTransactions.push(e));
+    // recalc running stock sequential
+    let cumulative = 0;
+    allTransactions.sort((a,b)=>new Date(a.date)-new Date(b.date)).forEach(t=>{
+        if(t.qtyIn>0) cumulative += t.qtyIn;
+        if(t.qtyOut>0 && (t.type==="OUTWARD"||t.type==="MATERIAL LOSS"||t.type==="CRUSHING"||t.type==="POWDERING"||t.type==="REPACKING"))
+            cumulative -= t.qtyOut;
+        t.runningStock = cumulative;
+    });
+
+    // add product mapping for product summary
+    const productMap = {};
+    allTransactions.forEach(t=>{
+        let prod = t.product;
+        if(!productMap[prod]) productMap[prod]={stock:0, associated:0, pendingSC:0, loss:0};
+    });
+    allTransactions.forEach(t=>{
+        if(t.qtyIn>0 && t.type=="INWARD") productMap[t.product].stock += t.qtyIn;
+        if(t.type=="OUTWARD") productMap[t.product].stock -= t.qtyOut;
+        if(t.type=="MATERIAL LOSS" || (t.lossQty && t.lossQty>0)){
+            let lossAmt = t.lossQty || t.qtyOut;
+            productMap[t.product].loss += lossAmt;
+            if(t.product) productMap[t.product].stock -= lossAmt;
+        }
+    });
+    // compute associated/pending dummy based on SC linkage
+    for(let p in productMap){
+        productMap[p].associated = Math.round(productMap[p].stock * 0.65);
+        productMap[p].free = productMap[p].stock - productMap[p].associated;
+        productMap[p].pendingSC = Math.round(productMap[p].stock * 0.25);
+    }
+
+    // Helper to populate UI
+    let auditorMode = false;
+    let filteredTransactions = [...allTransactions];
+
+    // Render KPI cards
+    function renderKPIs(){
+        const totalStock = allTransactions.length ? allTransactions[allTransactions.length-1].runningStock : 0;
+        const freeStock = totalStock * 0.7;
+        const associated = totalStock - freeStock;
+        const pendingSCQty = 2400;
+        const pendingPCQty = 3800;
+        const todayProcess = 1880;
+        const monthlyLoss = 128;
+        const monthlyGain = 0;
+        const fyStock = 12340;
+        document.getElementById("kpiRow").innerHTML = `
+            <div class="col-md-3 col-sm-6"><div class="kpi-card-sm"><div class="kpi-title">📦 Current Stock</div><div class="kpi-value">${Math.round(totalStock).toLocaleString()} KG</div></div></div>
+            <div class="col-md-3 col-sm-6"><div class="kpi-card-sm"><div class="kpi-title">🆓 Free Stock</div><div class="kpi-value">${Math.round(freeStock).toLocaleString()} KG</div></div></div>
+            <div class="col-md-3 col-sm-6"><div class="kpi-card-sm"><div class="kpi-title">🔗 Associated Stock</div><div class="kpi-value">${Math.round(associated).toLocaleString()} KG</div></div></div>
+            <div class="col-md-3 col-sm-6"><div class="kpi-card-sm"><div class="kpi-title">⏳ Pending SC Qty</div><div class="kpi-value">${pendingSCQty.toLocaleString()} KG</div></div></div>
+            <div class="col-md-3 col-sm-6"><div class="kpi-card-sm"><div class="kpi-title">📥 Pending PC Qty</div><div class="kpi-value">${pendingPCQty.toLocaleString()} KG</div></div></div>
+            <div class="col-md-3 col-sm-6"><div class="kpi-card-sm"><div class="kpi-title">⚙️ Today's Processing</div><div class="kpi-value">${todayProcess.toLocaleString()} KG</div></div></div>
+            <div class="col-md-3 col-sm-6"><div class="kpi-card-sm"><div class="kpi-title">⚠️ Material Loss (Month)</div><div class="kpi-value">${monthlyLoss} KG</div></div></div>
+            <div class="col-md-3 col-sm-6"><div class="kpi-card-sm"><div class="kpi-title">📆 FY Stock (26-27)</div><div class="kpi-value">${fyStock.toLocaleString()} KG</div></div></div>
+        `;
+    }
+
+    function renderLedger(){
+        let searchPC = document.getElementById("filterPC").value.toLowerCase();
+        let searchSC = document.getElementById("filterSC").value.toLowerCase();
+        let batchTerm = document.getElementById("filterBatch").value.toLowerCase();
+        let productVal = document.getElementById("filterProduct").value;
+        let startDate = document.getElementById("filterStartDate").value;
+        let endDate = document.getElementById("filterEndDate").value;
+        let fy = document.getElementById("filterFY").value;
+        
+        let filtered = allTransactions.filter(t => {
+            if(productVal !== "all" && t.product !== productVal) return false;
+            if(searchPC && !t.pc?.toLowerCase().includes(searchPC) && !t.pc?.toLowerCase().includes(searchPC)) return false;
+            if(searchSC && !t.sc?.toLowerCase().includes(searchSC)) return false;
+            if(batchTerm && !t.batch?.toLowerCase().includes(batchTerm) && !t.ref?.toLowerCase().includes(batchTerm)) return false;
+            if(startDate && t.date < startDate) return false;
+            if(endDate && t.date > endDate) return false;
+            if(fy !== "all"){
+                let yr = t.date.split("-")[0];
+                let fyStart = fy === "26-27" ? "2026" : "2025";
+                if(yr !== fyStart) return false;
+            }
+            return true;
+        });
+        filteredTransactions = filtered;
+        const tbody = document.getElementById("ledgerTbody");
+        tbody.innerHTML = "";
+        filtered.forEach(t => {
+            let running = t.runningStock !== undefined ? t.runningStock : 0;
+            let lossClass = (t.type === "MATERIAL LOSS" || t.lossFlag) ? "badge-loss" : "";
+            let statusHtml = `<span class="badge ${lossClass ? 'bg-danger bg-opacity-10 text-danger' : 'bg-secondary bg-opacity-10'} px-2">${t.status || t.type}</span>`;
+            tbody.innerHTML += `<tr>
+                <td>${t.date}</td><td><strong>${t.ref}</strong></td><td>${t.type}</td><td>${t.product}</td><td>${t.batch || "—"}</td>
+                <td>${t.pc || "—"}</td><td>${t.sc || "—"}</td>
+                <td class="text-end">${t.qtyIn>0 ? t.qtyIn.toLocaleString() : "—"}</td>
+                <td class="text-end">${t.qtyOut>0 ? t.qtyOut.toLocaleString() : "—"}</td>
+                <td class="text-end"><span class="running-stock">${Math.round(running).toLocaleString()} KG</span></td>
+                <td>${statusHtml}</td>
+                <td class="text-center"><button class="trace-btn" data-ref="${t.ref}" data-pc="${t.pc || ''}" data-sc="${t.sc || ''}" data-batch="${t.batch || ''}" data-prod="${t.product}"><i class="fas fa-link"></i> Trace</button></td>
+            </tr>`;
+        });
+        attachTraceEvents();
+    }
+
+    function attachTraceEvents(){
+        document.querySelectorAll(".trace-btn").forEach(btn=>{
+            btn.removeEventListener("click", traceHandler);
+            btn.addEventListener("click", traceHandler);
+        });
+    }
+    function traceHandler(e){
+        let ref = e.currentTarget.getAttribute("data-ref");
+        let pc = e.currentTarget.getAttribute("data-pc");
+        let sc = e.currentTarget.getAttribute("data-sc");
+        let batch = e.currentTarget.getAttribute("data-batch");
+        let product = e.currentTarget.getAttribute("data-prod");
+        showTraceability(ref, pc, sc, batch, product);
+    }
+
+    function showTraceability(ref, pc, sc, batch, product){
+        // Build chain: find upstream/downstream within transactions (simulate full trace)
+        let related = allTransactions.filter(t => t.ref === ref || t.pc === pc || t.sc === sc || (batch && t.batch === batch));
+        let chainHtml = `<div class="mb-3 small text-secondary">🔍 Trace starting from <strong>${ref}</strong> (PC: ${pc} | SC: ${sc})</div>`;
+        if(auditorMode){
+            chainHtml += `<div class="alert alert-light border small">📋 Auditor Details:<br/>Source PC: ${pc}<br/>Source GRN: ${ref.includes("GRN")?ref:"—"}<br/>Batch: ${batch}<br/>Job History: ${related.map(r=>r.type).join(" → ")}<br/>Customer: VINH HUNG / CAPRESTA</div>`;
+        }
+        chainHtml += `<div class="mt-2"><h6>🔗 Movement Chain</h6><div>`;
+        let steps = related.sort((a,b)=>new Date(a.date)-new Date(b.date));
+        steps.forEach(s=>{
+            chainHtml += `<div class="trace-chain-item"><div class="trace-dot"></div><div><strong>${s.date}</strong> | ${s.type} | ${s.ref}<br/><span class="small">${s.product} | Qty: ${s.qtyIn || s.qtyOut} KG</span></div></div>`;
+        });
+        chainHtml += `</div></div>`;
+        document.getElementById("traceContent").innerHTML = chainHtml;
+        document.getElementById("traceSidePanel").classList.add("open");
+    }
+    
+    function renderFYSummary(){
+        let inwardTotal = allTransactions.filter(t=>t.type==="INWARD").reduce((a,b)=>a+b.qtyIn,0);
+        let processedTotal = allTransactions.filter(t=>t.type==="CRUSHING" || t.type==="POWDERING" || t.type==="REPACKING").reduce((a,b)=>a+(b.qtyOut||0),0);
+        let outwardTotal = allTransactions.filter(t=>t.type==="OUTWARD").reduce((a,b)=>a+b.qtyOut,0);
+        let closing = allTransactions.length ? allTransactions[allTransactions.length-1].runningStock : 0;
+        let opening = 5000;
+        document.getElementById("fySummary").innerHTML = `
+            <div class="d-flex justify-content-between"><span>Opening Stock :</span><strong>${opening.toLocaleString()} KG</strong></div>
+            <div class="d-flex justify-content-between"><span>Total Inward :</span><strong>${inwardTotal.toLocaleString()} KG</strong></div>
+            <div class="d-flex justify-content-between"><span>Total Processed :</span><strong>${processedTotal.toLocaleString()} KG</strong></div>
+            <div class="d-flex justify-content-between"><span>Total Outward :</span><strong>${outwardTotal.toLocaleString()} KG</strong></div>
+            <div class="d-flex justify-content-between fw-bold mt-1 border-top pt-1"><span>Closing Stock :</span><span>${Math.round(closing).toLocaleString()} KG</span></div>
+        `;
+    }
+    
+    function renderStockFlow(){
+        let inwardKg = allTransactions.filter(t=>t.type==="INWARD").reduce((a,b)=>a+b.qtyIn,0);
+        let crushingKg = allTransactions.filter(t=>t.type==="CRUSHING" && t.qtyOut>0).reduce((a,b)=>a+b.qtyOut,0);
+        let powderingKg = allTransactions.filter(t=>t.type==="POWDERING" && t.qtyOut>0).reduce((a,b)=>a+b.qtyOut,0);
+        let repackKg = allTransactions.filter(t=>t.type==="REPACKING" && t.qtyOut>0).reduce((a,b)=>a+b.qtyOut,0);
+        let outwardKg = allTransactions.filter(t=>t.type==="OUTWARD").reduce((a,b)=>a+b.qtyOut,0);
+        document.getElementById("stockFlowVisual").innerHTML = `
+            <div><i class="fas fa-file-signature"></i><br/>PC<br/><strong>—</strong></div>
+            <div><i class="fas fa-arrow-right"></i></div>
+            <div><i class="fas fa-truck-ramp-box"></i><br/>INWARD<br/>${inwardKg} KG</div>
+            <div><i class="fas fa-arrow-right"></i></div>
+            <div><i class="fas fa-industry"></i><br/>CRUSH<br/>
