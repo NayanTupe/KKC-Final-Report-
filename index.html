@@ -2429,136 +2429,198 @@
         // 5. VIEW RENDER: STOCK (Inventory balances)
         // ========================================================
         function renderStockView(filteredData) {
-            // Build inventory array of Whole Spices (Raw) vs Spice Powders (Finished)
-            const stockItems = [
-                { name: 'BLACK PEPPER', category: 'Raw Whole Spice', rawKey: 'BLACK PEPPER WHOLE', finishedKey: 'BLACK PEPPER POWDER' },
-                { name: 'RED CHILLI', category: 'Raw Whole Spice', rawKey: 'RED CHILLI WHOLE', finishedKey: 'RED CHILLI POWDER' },
-                { name: 'TURMERIC', category: 'Raw Whole Spice', rawKey: 'TURMERIC WHOLE', finishedKey: 'TURMERIC POWDER' },
-                { name: 'CUMIN', category: 'Raw Whole Spice', rawKey: 'CUMIN WHOLE', finishedKey: 'CUMIN POWDER' },
-                { name: 'CORIANDER', category: 'Raw Whole Spice', rawKey: 'CORIANDER WHOLE', finishedKey: 'CORIANDER POWDER' }
-            ];
+            if (filteredData.length === 0) {
+                domElements.dynamicBody.innerHTML = renderEmptyState();
+                return;
+            }
 
-            let rawValuation = 0;
-            let finishedValuation = 0;
-            let totalLossWeight = 0;
+            // Batch-wise stock master. These fields mirror the customer's stock register columns.
+            const packageMaster = {
+                'BLACK PEPPER POWDER': { packageType: 'Laminated Pouch', packageContains: '25 KG x 1 Bag', weightPerPackage: 25, location: 'FG-WH-A1' },
+                'RED CHILLI POWDER': { packageType: 'Export Carton', packageContains: '20 KG x 1 Carton', weightPerPackage: 20, location: 'FG-WH-B2' },
+                'TURMERIC POWDER': { packageType: 'HDPE Bag', packageContains: '25 KG x 1 Bag', weightPerPackage: 25, location: 'FG-WH-C1' },
+                'CUMIN POWDER': { packageType: 'Food Grade Bag', packageContains: '10 KG x 1 Bag', weightPerPackage: 10, location: 'FG-WH-D1' },
+                'CORIANDER POWDER': { packageType: 'PP Woven Bag', packageContains: '25 KG x 1 Bag', weightPerPackage: 25, location: 'FG-WH-E1' }
+            };
 
-            const inventoryList = [];
+            const batchStockRows = filteredData.map((r, index) => {
+                const serial = r.purchaseContract.split('-')[1] || String(index + 1).padStart(3, '0');
+                const pack = packageMaster[r.product] || { packageType: 'Standard Bag', packageContains: '25 KG x 1 Bag', weightPerPackage: 25, location: 'FG-WH-GEN' };
+                const totalLoss = r.losses.reduce((sum, l) => sum + l.loss, 0);
+                const availableStock = Math.max(r.inwarded - totalLoss - r.dispatched, 0);
+                const packageCount = Math.ceil(r.inwarded / pack.weightPerPackage);
 
-            stockItems.forEach(item => {
-                // Compile whole raw spices
-                const rawContracts = filteredData.filter(r => r.purchasedAs === item.rawKey);
-                const rawInwarded = rawContracts.reduce((a, b) => a + b.inwarded, 0);
-                
-                // Raw processed is what goes into Crusher (which matches raw inwarded since we process all)
-                let rawProcessLoss = 0;
-                let finishedDispatched = 0;
-                let purchaseRateSum = 0;
-                let salesRateSum = 0;
-
-                rawContracts.forEach(r => {
-                    rawProcessLoss += r.losses.reduce((sum, l) => sum + l.loss, 0);
-                    finishedDispatched += r.dispatched;
-                    purchaseRateSum += r.purchaseRate;
-                    salesRateSum += r.salesRate;
-                });
-
-                const avgPurchaseRate = rawContracts.length > 0 ? Math.round(purchaseRateSum / rawContracts.length) : 0;
-                const avgSalesRate = rawContracts.length > 0 ? Math.round(salesRateSum / rawContracts.length) : 0;
-
-                // Live Stock Balance
-                const currentStock = rawInwarded - rawProcessLoss - finishedDispatched;
-                totalLossWeight += rawProcessLoss;
-
-                // Split stock: 15% raw whole seeds remaining in silos, 85% packed powder in warehouse
-                const rawStock = Math.round(currentStock * 0.15);
-                const powderStock = currentStock - rawStock;
-
-                const rawVal = rawStock * avgPurchaseRate;
-                const powderVal = powderStock * avgSalesRate;
-                
-                rawValuation += rawVal;
-                finishedValuation += powderVal;
-
-                // Add raw row
-                inventoryList.push({
-                    name: item.rawKey,
-                    type: 'Raw Whole Spice',
-                    inward: rawInwarded,
-                    outward: rawInwarded - rawStock, // processed
-                    loss: 0,
-                    stock: rawStock,
-                    rate: avgPurchaseRate,
-                    value: rawVal
-                });
-
-                // Add finished row
-                inventoryList.push({
-                    name: item.finishedKey,
-                    type: 'Finished Spice Powder',
-                    inward: rawInwarded - rawStock - rawProcessLoss,
-                    outward: finishedDispatched,
-                    loss: rawProcessLoss,
-                    stock: powderStock,
-                    rate: avgSalesRate,
-                    value: powderVal
-                });
+                return {
+                    batchId: `BATCH-${serial}`,
+                    grnNo: `GRN-${r.date.slice(0, 4)}-${serial}`,
+                    productDetails: r.product,
+                    form: r.product.includes('POWDER') ? 'Finished Powder' : 'Whole Spice',
+                    packageType: pack.packageType,
+                    packageContains: pack.packageContains,
+                    package: packageCount,
+                    weightPerPackage: pack.weightPerPackage,
+                    totalWeight: r.inwarded,
+                    storageLocation: pack.location,
+                    inwardDate: r.date,
+                    associatedSC: r.salesContract,
+                    purchaseContract: r.purchaseContract,
+                    supplier: r.supplier,
+                    dispatched: r.dispatched,
+                    totalLoss,
+                    availableStock,
+                    valuation: availableStock * r.salesRate
+                };
             });
 
-            const summaryHtml = renderReportSummary(filteredData, 'Inventory Position Summary', getViewSummaryDescription('stock'));
+            const rawStockQty = batchStockRows.reduce((sum, b) => sum + b.totalWeight, 0);
+            const availableQty = batchStockRows.reduce((sum, b) => sum + b.availableStock, 0);
+            const totalLossWeight = batchStockRows.reduce((sum, b) => sum + b.totalLoss, 0);
+            const totalValuation = batchStockRows.reduce((sum, b) => sum + b.valuation, 0);
+
+            const summaryHtml = renderReportSummary(filteredData, 'Batch-wise Stock Register Summary', 'This stock register tracks every GRN batch from inward receipt to processing, dispatch, balance stock and batch traceability. Use View Process to see exactly which process steps were performed for each batch.');
 
             domElements.dynamicBody.innerHTML = `
                 ${summaryHtml}
 
-                <!-- Stock KPIs -->
                 <div class="kpi-grid">
                     <div class="kpi-card">
-                        <div class="kpi-header"><span>Whole Spices Stock</span></div>
-                        <h3>${inventoryList.filter(i => i.type.includes('Raw')).reduce((a, b) => a + b.stock, 0).toLocaleString('en-IN')} KG</h3>
-                        <div class="kpi-footer">Valuation: ₹${rawValuation.toLocaleString('en-IN')}</div>
+                        <div class="kpi-header"><span>Total Batch Inward</span></div>
+                        <h3>${rawStockQty.toLocaleString('en-IN')} KG</h3>
+                        <div class="kpi-footer">${batchStockRows.length} GRN batches recorded</div>
                     </div>
                     <div class="kpi-card active-jobs">
-                        <div class="kpi-header"><span>Spice Powders Stock</span></div>
-                        <h3>${inventoryList.filter(i => i.type.includes('Finished')).reduce((a, b) => a + b.stock, 0).toLocaleString('en-IN')} KG</h3>
-                        <div class="kpi-footer">Valuation: ₹${finishedValuation.toLocaleString('en-IN')}</div>
+                        <div class="kpi-header"><span>Available Stock</span></div>
+                        <h3>${availableQty.toLocaleString('en-IN')} KG</h3>
+                        <div class="kpi-footer">Current balance after process + dispatch</div>
+                    </div>
+                    <div class="kpi-card loss">
+                        <div class="kpi-header"><span>Process Loss</span></div>
+                        <h3>${totalLossWeight.toLocaleString('en-IN')} KG</h3>
+                        <div class="kpi-footer">Batch-wise accumulated yield loss</div>
                     </div>
                     <div class="kpi-card profit">
-                        <div class="kpi-header"><span>Total Inventory Value</span></div>
-                        <h3>₹${(rawValuation + finishedValuation).toLocaleString('en-IN')}</h3>
-                        <div class="kpi-footer">Whole + Ground products</div>
+                        <div class="kpi-header"><span>Stock Valuation</span></div>
+                        <h3>₹${totalValuation.toLocaleString('en-IN')}</h3>
+                        <div class="kpi-footer">Available balance valuation</div>
                     </div>
                 </div>
 
                 <div class="product-block">
                     <div class="product-block-header">
-                        <h3>Spice Inventory Holdings Sheet</h3>
-                        <button class="btn-action" onclick="exportTableToCSV('stockTable', 'InventorySheet.csv')">Export CSV</button>
+                        <h3>Batch-wise Stock Register</h3>
+                        <button class="btn-action" onclick="exportTableToCSV('stockTable', 'BatchWiseStockRegister.csv')">Export CSV</button>
                     </div>
-                    
+
                     <div class="table-container">
                         <table id="stockTable">
                             <thead>
                                 <tr>
-                                    <th>Material Name</th>
-                                    <th>Inventory Classification</th>
-                                    <th class="text-right">Inwarded / Processed</th>
-                                    <th class="text-right">Outwarded / Dispatched</th>
-                                    <th class="text-right">Yield Losses</th>
-                                    <th class="text-right">Stock In Hand</th>
-                                    <th class="text-right">Average Price</th>
-                                    <th class="text-right">Inventory Valuation</th>
+                                    <th>Batch ID</th>
+                                    <th>GRN No.</th>
+                                    <th>Product Details</th>
+                                    <th>Form</th>
+                                    <th>Package Type</th>
+                                    <th>Package Contains</th>
+                                    <th class="text-right">Package</th>
+                                    <th class="text-right">Weight / Package (KG)</th>
+                                    <th class="text-right">Total Weight (KG)</th>
+                                    <th>Storage Location</th>
+                                    <th>Inward Date</th>
+                                    <th>Associated SC No.</th>
+                                    <th class="text-right">Balance Stock</th>
+                                    <th class="text-center">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                ${inventoryList.map(item => `
+                                ${batchStockRows.map(b => `
                                     <tr>
-                                        <td><strong>${item.name}</strong></td>
-                                        <td><span class="tag ${item.type.includes('Raw') ? 'tag-primary' : 'tag-success'}">${item.type}</span></td>
-                                        <td class="text-right">${item.inward.toLocaleString('en-IN')} KG</td>
-                                        <td class="text-right">${item.outward.toLocaleString('en-IN')} KG</td>
-                                        <td class="text-right" style="color:var(--danger); font-weight:700;">${item.loss > 0 ? item.loss.toLocaleString('en-IN') + ' KG' : '-'}</td>
-                                        <td class="text-right"><strong>${item.stock.toLocaleString('en-IN')} KG</strong></td>
-                                        <td class="text-right">₹${item.rate}/KG</td>
-                                        <td class="text-right"><strong>₹${item.value.toLocaleString('en-IN')}</strong></td>
+                                        <td><strong>${b.batchId}</strong></td>
+                                        <td>${b.grnNo}</td>
+                                        <td><strong>${b.productDetails}</strong></td>
+                                        <td><span class="tag tag-success">${b.form}</span></td>
+                                        <td>${b.packageType}</td>
+                                        <td>${b.packageContains}</td>
+                                        <td class="text-right">${b.package.toLocaleString('en-IN')}</td>
+                                        <td class="text-right">${b.weightPerPackage}</td>
+                                        <td class="text-right"><strong>${b.totalWeight.toLocaleString('en-IN')}</strong></td>
+                                        <td>${b.storageLocation}</td>
+                                        <td>${b.inwardDate}</td>
+                                        <td><strong>${b.associatedSC}</strong></td>
+                                        <td class="text-right"><span class="tag ${b.availableStock > 0 ? 'tag-primary' : 'tag-warning'}">${b.availableStock.toLocaleString('en-IN')} KG</span></td>
+                                        <td class="text-center">
+                                            <button class="btn-action btn-primary" style="padding:4px 10px; font-size:11px;" onclick="loadBatchProcessDetails('${b.purchaseContract}')">View Process</button>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="batchProcessContainer" style="display:flex; flex-direction:column; gap:20px;"></div>
+            `;
+
+            if (batchStockRows.length > 0) {
+                loadBatchProcessDetails(batchStockRows[0].purchaseContract);
+            }
+        }
+
+        function loadBatchProcessDetails(pcId) {
+            const report = reports.find(r => r.purchaseContract === pcId);
+            const mount = document.getElementById('batchProcessContainer');
+            if (!report || !mount) return;
+
+            const serial = report.purchaseContract.split('-')[1] || '001';
+            const batchId = `BATCH-${serial}`;
+            const grnNo = `GRN-${report.date.slice(0, 4)}-${serial}`;
+            const totalLoss = report.losses.reduce((sum, l) => sum + l.loss, 0);
+            const balanceStock = Math.max(report.inwarded - totalLoss - report.dispatched, 0);
+
+            mount.innerHTML = `
+                <div class="product-block">
+                    <div class="product-block-header">
+                        <h3>Batch Process Traceability: ${batchId}</h3>
+                        <button class="btn-action" onclick="exportTableToCSV('batchProcessTable', 'Batch_Process_${batchId}.csv')">Export Process CSV</button>
+                    </div>
+
+                    <div class="cert-meta-grid" style="margin-bottom:15px;">
+                        <div class="cert-meta-item"><strong>Batch ID</strong> <span>${batchId}</span></div>
+                        <div class="cert-meta-item"><strong>GRN No.</strong> <span>${grnNo}</span></div>
+                        <div class="cert-meta-item"><strong>Product</strong> <span>${report.product}</span></div>
+                        <div class="cert-meta-item"><strong>Supplier</strong> <span>${report.supplier}</span></div>
+                        <div class="cert-meta-item"><strong>Purchase Contract</strong> <span>${report.purchaseContract}</span></div>
+                        <div class="cert-meta-item"><strong>Sales Contract</strong> <span>${report.salesContract}</span></div>
+                        <div class="cert-meta-item"><strong>Total Loss</strong> <span>${totalLoss} KG</span></div>
+                        <div class="cert-meta-item"><strong>Balance Stock</strong> <span>${balanceStock} KG</span></div>
+                    </div>
+
+                    <div class="table-container">
+                        <table id="batchProcessTable">
+                            <thead>
+                                <tr>
+                                    <th>Process Date</th>
+                                    <th>Job ID</th>
+                                    <th>Process Type</th>
+                                    <th>Process Details</th>
+                                    <th class="text-right">Inward Qty</th>
+                                    <th class="text-right">Loss Qty</th>
+                                    <th class="text-right">Outward Qty</th>
+                                    <th class="text-right">Running Balance</th>
+                                    <th>Reference</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${report.ledger.map(row => `
+                                    <tr ${row.isLoss ? 'class="high-loss-row"' : ''}>
+                                        <td>${row.displayDate}</td>
+                                        <td><strong>${row.jobId}</strong></td>
+                                        <td><span class="tag ${row.type.includes('Inward') ? 'tag-success' : row.type.includes('Outward') ? 'tag-primary' : 'tag-danger'}">${row.type.replace('Repackageing', 'Repackaging')}</span></td>
+                                        <td>${row.particulars.replace('sacs', 'sacks')}</td>
+                                        <td class="text-right">${row.inward === '-' ? '-' : row.inward + ' KG'}</td>
+                                        <td class="text-right" style="color:var(--danger); font-weight:700;">${row.loss === '-' ? '-' : row.loss + ' KG'}</td>
+                                        <td class="text-right">${row.outward === '-' ? '-' : row.outward + ' KG'}</td>
+                                        <td class="text-right"><strong>${row.balance} KG</strong></td>
+                                        <td><strong>${row.ref}</strong></td>
                                     </tr>
                                 `).join('')}
                             </tbody>
