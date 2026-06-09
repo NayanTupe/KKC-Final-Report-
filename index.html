@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>KKC Spices - Enterprise ERP Analytics</title>
+    <title>KKC Spices - Professional ERP Reports Dashboard</title>
     
     <!-- Google Fonts: Outfit -->
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -795,6 +795,157 @@
             margin-bottom: 10px;
         }
 
+
+
+        /* Professional Report Enhancements */
+        .report-summary-card {
+            background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-hover) 100%);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 22px;
+            box-shadow: var(--shadow-md);
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 20px;
+            align-items: stretch;
+        }
+
+        .summary-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .summary-title h2 {
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: -0.2px;
+        }
+
+        .summary-title .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: var(--primary);
+            box-shadow: 0 0 0 5px var(--primary-light);
+        }
+
+        .summary-text {
+            font-size: 13px;
+            line-height: 1.65;
+            color: var(--text-muted);
+            max-width: 900px;
+        }
+
+        .summary-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .insight-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .insight-tile {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 12px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .insight-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            color: var(--text-muted);
+            font-weight: 800;
+            margin-bottom: 5px;
+        }
+
+        .insight-value {
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .insight-note {
+            margin-top: 2px;
+            font-size: 10.5px;
+            color: var(--text-muted);
+        }
+
+        .report-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 12px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .toolbar-help {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.45;
+        }
+
+        .status-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            border-radius: 999px;
+            padding: 4px 9px;
+            font-size: 10.5px;
+            font-weight: 800;
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
+
+        .status-chip::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: currentColor;
+        }
+
+        .status-good { background-color: var(--success-light); color: var(--success); }
+        .status-watch { background-color: var(--warning-light); color: var(--warning); }
+        .status-risk { background-color: var(--danger-light); color: var(--danger); }
+
+        .table-caption {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: -6px;
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+
+        .print-footer-note {
+            display: none;
+            font-size: 10px;
+            margin-top: 20px;
+            color: #444;
+            border-top: 1px solid #ddd;
+            padding-top: 8px;
+        }
+
+        @media (max-width: 900px) {
+            .report-summary-card {
+                grid-template-columns: 1fr;
+            }
+        }
+
         /* Print Media Query */
         @media print {
             body {
@@ -814,6 +965,11 @@
                 box-shadow: none !important;
                 page-break-inside: avoid;
             }
+            .report-summary-card, .product-block, .alert-section, .chart-card {
+                box-shadow: none !important;
+                border-color: #ddd !important;
+            }
+            .print-footer-note { display: block !important; }
             .kpi-grid, .chart-row, .alert-section {
                 display: none !important;
             }
@@ -926,7 +1082,7 @@
         <header class="top-bar no-print">
             <div class="page-info">
                 <h1 id="viewTitle">Material Loss Report</h1>
-                <p id="viewSubtitle">Analytical dashboard for factory process and loss optimization</p>
+                <p id="viewSubtitle">Executive dashboard for yield loss, process efficiency, and margin control</p>
             </div>
 
             <div class="action-controls">
@@ -939,9 +1095,14 @@
                     <svg viewBox="0 0 24 24" id="moonIcon" style="display:none;"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
                 </button>
 
+                <button class="btn-action" onclick="exportCurrentReport()">
+                    <svg viewBox="0 0 24 24" style="width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:2.5;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                    Export Current Report
+                </button>
+
                 <button class="btn-action btn-primary" onclick="window.print()">
                     <svg viewBox="0 0 24 24" style="width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:2.5;"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
-                    Print
+                    Print / Save PDF
                 </button>
             </div>
         </header>
@@ -955,6 +1116,8 @@
         <section id="dynamicBody" style="display: flex; flex-direction: column; gap: 25px;">
             <!-- Rendered Dynamic Views -->
         </section>
+
+        <div class="print-footer-note">Generated from KKC Spices Professional ERP Reports Dashboard. Filters and visible report data are applied at the time of print/export.</div>
     </main>
 
     <!-- JS Core Engine -->
@@ -963,7 +1126,7 @@
         // 1. Inward Job
         // 2. Crushing Job
         // 3. Powdering/Mixing Job
-        // 4. Repackageing Job
+        // 4. Repackaging Job
         // 5. Outward Job
         const reports = [
             {
@@ -985,13 +1148,13 @@
                     { date: '2026-04-01', displayDate: '01-Apr-26', jobId: 'PC-IN-001', type: 'Inward Job', particulars: 'Received Raw Black Pepper Whole', inward: 1050, loss: '-', outward: '-', balance: 1050, ref: 'PC-001' },
                     { date: '2026-04-02', displayDate: '02-Apr-26', jobId: 'JC-CR-001', type: 'Crushing Job', particulars: 'Milling Whole to Crushed Black Pepper', inward: '-', loss: 20, outward: '-', balance: 1030, ref: 'SC-001', isLoss: true },
                     { date: '2026-04-03', displayDate: '03-Apr-26', jobId: 'JC-PM-001', type: 'Powdering/Mixing Job', particulars: 'Pulverizing Crushed to Pepper Powder', inward: '-', loss: 20, outward: '-', balance: 1010, ref: 'SC-001', isLoss: true },
-                    { date: '2026-04-04', displayDate: '04-Apr-26', jobId: 'JC-RP-001', type: 'Repackageing Job', particulars: 'Commercial pouch packing', inward: '-', loss: 10, outward: '-', balance: 1000, ref: 'SC-001', isLoss: true },
+                    { date: '2026-04-04', displayDate: '04-Apr-26', jobId: 'JC-RP-001', type: 'Repackaging Job', particulars: 'Commercial pouch packing', inward: '-', loss: 10, outward: '-', balance: 1000, ref: 'SC-001', isLoss: true },
                     { date: '2026-04-05', displayDate: '05-Apr-26', jobId: 'DC-OUT-001', type: 'Outward Job', particulars: 'Client Delivery Dispatch', inward: '-', loss: '-', outward: 1000, balance: 0, ref: 'INV-001' }
                 ],
                 losses: [
                     { jobId: 'JC-CR-001', process: 'Crushing Job', input: 1050, output: 1030, loss: 20, lossPct: '1.90%', salesContract: 'SC-001' },
                     { jobId: 'JC-PM-001', process: 'Powdering/Mixing Job', input: 1030, output: 1010, loss: 20, lossPct: '1.94%', salesContract: 'SC-001' },
-                    { jobId: 'JC-RP-001', process: 'Repackageing Job', input: 1010, output: 1000, loss: 10, lossPct: '0.99%', salesContract: 'SC-001' }
+                    { jobId: 'JC-RP-001', process: 'Repackaging Job', input: 1010, output: 1000, loss: 10, lossPct: '0.99%', salesContract: 'SC-001' }
                 ]
             },
             {
@@ -1039,13 +1202,13 @@
                     { date: '2025-10-12', displayDate: '12-Oct-25', jobId: 'PC-IN-003', type: 'Inward Job', particulars: 'Received Whole Turmeric Bulbs', inward: 2050, loss: '-', outward: '-', balance: 2050, ref: 'PC-003' },
                     { date: '2025-10-14', displayDate: '14-Oct-25', jobId: 'JC-CR-003', type: 'Crushing Job', particulars: 'Primary rhizome crushing stage', inward: '-', loss: 30, outward: '-', balance: 2020, ref: 'SC-003', isLoss: true },
                     { date: '2025-10-15', displayDate: '15-Oct-25', jobId: 'JC-PM-003', type: 'Powdering/Mixing Job', particulars: 'Pulverizer milling & sifting', inward: '-', loss: 55, outward: '-', balance: 1965, ref: 'SC-003', isLoss: true },
-                    { date: '2025-10-16', displayDate: '16-Oct-25', jobId: 'JC-RP-002', type: 'Repackageing Job', particulars: 'Bulk bulk-bag packing', inward: '-', loss: 15, outward: '-', balance: 1950, ref: 'SC-003', isLoss: true },
+                    { date: '2025-10-16', displayDate: '16-Oct-25', jobId: 'JC-RP-002', type: 'Repackaging Job', particulars: 'Bulk bulk-bag packing', inward: '-', loss: 15, outward: '-', balance: 1950, ref: 'SC-003', isLoss: true },
                     { date: '2025-10-17', displayDate: '17-Oct-25', jobId: 'DC-OUT-003', type: 'Outward Job', particulars: 'Customer Dispatch Delivery', inward: '-', loss: '-', outward: 1950, balance: 0, ref: 'INV-003' }
                 ],
                 losses: [
                     { jobId: 'JC-CR-003', process: 'Crushing Job', input: 2050, output: 2020, loss: 30, lossPct: '1.46%', salesContract: 'SC-003' },
                     { jobId: 'JC-PM-003', process: 'Powdering/Mixing Job', input: 2020, output: 1965, loss: 55, lossPct: '2.72%', salesContract: 'SC-003' },
-                    { jobId: 'JC-RP-002', process: 'Repackageing Job', input: 1965, output: 1950, loss: 15, lossPct: '0.76%', salesContract: 'SC-003' }
+                    { jobId: 'JC-RP-002', process: 'Repackaging Job', input: 1965, output: 1950, loss: 15, lossPct: '0.76%', salesContract: 'SC-003' }
                 ]
             },
             {
@@ -1119,13 +1282,13 @@
                     { date: '2024-03-22', displayDate: '22-Mar-24', jobId: 'PC-IN-006', type: 'Inward Job', particulars: 'Inwarded Imported Coriander Seeds', inward: 3080, loss: '-', outward: '-', balance: 3080, ref: 'PC-006' },
                     { date: '2024-03-23', displayDate: '23-Mar-24', jobId: 'JC-CR-006', type: 'Crushing Job', particulars: 'Primary seed milling stage', inward: '-', loss: 45, outward: '-', balance: 3035, ref: 'SC-006', isLoss: true },
                     { date: '2024-03-24', displayDate: '24-Mar-24', jobId: 'JC-PM-006', type: 'Powdering/Mixing Job', particulars: 'Fine milling & blending stage', inward: '-', loss: 55, outward: '-', balance: 2980, ref: 'SC-006', isLoss: true },
-                    { date: '2024-03-25', displayDate: '25-Mar-24', jobId: 'JC-RP-003', type: 'Repackageing Job', particulars: 'Repackaging in 25KG sacs', inward: '-', loss: 30, outward: '-', balance: 2950, ref: 'SC-006', isLoss: true },
+                    { date: '2024-03-25', displayDate: '25-Mar-24', jobId: 'JC-RP-003', type: 'Repackaging Job', particulars: 'Repackaging in 25KG sacks', inward: '-', loss: 30, outward: '-', balance: 2950, ref: 'SC-006', isLoss: true },
                     { date: '2024-03-27', displayDate: '27-Mar-24', jobId: 'DC-OUT-006', type: 'Outward Job', particulars: 'Truck loading dispatch', inward: '-', loss: '-', outward: 2950, balance: 0, ref: 'INV-006' }
                 ],
                 losses: [
                     { jobId: 'JC-CR-006', process: 'Crushing Job', input: 3080, output: 3035, loss: 45, lossPct: '1.46%', salesContract: 'SC-006' },
                     { jobId: 'JC-PM-006', process: 'Powdering/Mixing Job', input: 3035, output: 2980, loss: 55, lossPct: '1.81%', salesContract: 'SC-006' },
-                    { jobId: 'JC-RP-003', process: 'Repackageing Job', input: 2980, output: 2950, loss: 30, lossPct: '1.01%', salesContract: 'SC-006' }
+                    { jobId: 'JC-RP-003', process: 'Repackaging Job', input: 2980, output: 2950, loss: 30, lossPct: '1.01%', salesContract: 'SC-006' }
                 ]
             },
             {
@@ -1173,13 +1336,13 @@
                     { date: '2023-06-18', displayDate: '18-Jun-23', jobId: 'PC-IN-008', type: 'Inward Job', particulars: 'Received Whole Imported Turmeric Bulbs', inward: 2550, loss: '-', outward: '-', balance: 2550, ref: 'PC-008' },
                     { date: '2023-06-20', displayDate: '20-Jun-23', jobId: 'JC-CR-008', type: 'Crushing Job', particulars: 'Primary crushing operations', inward: '-', loss: 40, outward: '-', balance: 2510, ref: 'SC-008', isLoss: true },
                     { date: '2023-06-21', displayDate: '21-Jun-23', jobId: 'JC-PM-008', type: 'Powdering/Mixing Job', particulars: 'Spice pulverization & packaging mix', inward: '-', loss: 70, outward: '-', balance: 2440, ref: 'SC-008', isLoss: true },
-                    { date: '2023-06-22', displayDate: '22-Jun-23', jobId: 'JC-RP-004', type: 'Repackageing Job', particulars: 'Bag packaging operations', inward: '-', loss: 20, outward: '-', balance: 2420, ref: 'SC-008', isLoss: true },
+                    { date: '2023-06-22', displayDate: '22-Jun-23', jobId: 'JC-RP-004', type: 'Repackaging Job', particulars: 'Bag packaging operations', inward: '-', loss: 20, outward: '-', balance: 2420, ref: 'SC-008', isLoss: true },
                     { date: '2023-06-24', displayDate: '24-Jun-23', jobId: 'DC-OUT-008', type: 'Outward Job', particulars: 'Customer dispatch loading', inward: '-', loss: '-', outward: 2420, balance: 0, ref: 'INV-008' }
                 ],
                 losses: [
                     { jobId: 'JC-CR-008', process: 'Crushing Job', input: 2550, output: 2510, loss: 40, lossPct: '1.57%', salesContract: 'SC-008' },
                     { jobId: 'JC-PM-008', process: 'Powdering/Mixing Job', input: 2510, output: 2440, loss: 70, lossPct: '2.79%', salesContract: 'SC-008' },
-                    { jobId: 'JC-RP-004', process: 'Repackageing Job', input: 2440, output: 2420, loss: 20, lossPct: '0.82%', salesContract: 'SC-008' }
+                    { jobId: 'JC-RP-004', process: 'Repackaging Job', input: 2440, output: 2420, loss: 20, lossPct: '0.82%', salesContract: 'SC-008' }
                 ]
             },
             {
@@ -1201,13 +1364,13 @@
                     { date: '2025-12-01', displayDate: '01-Dec-25', jobId: 'PC-IN-009', type: 'Inward Job', particulars: 'Received Whole Coriander Seeds', inward: 1840, loss: '-', outward: '-', balance: 1840, ref: 'PC-009' },
                     { date: '2025-12-02', displayDate: '02-Dec-25', jobId: 'JC-CR-009', type: 'Crushing Job', particulars: 'Primary crushing sequence', inward: '-', loss: 30, outward: '-', balance: 1810, ref: 'SC-009', isLoss: true },
                     { date: '2025-12-03', displayDate: '03-Dec-25', jobId: 'JC-PM-009', type: 'Powdering/Mixing Job', particulars: 'Fine powder milling line', inward: '-', loss: 40, outward: '-', balance: 1770, ref: 'SC-009', isLoss: true },
-                    { date: '2025-12-04', displayDate: '04-Dec-25', jobId: 'JC-RP-005', type: 'Repackageing Job', particulars: 'Retail bag repacking', inward: '-', loss: 10, outward: '-', balance: 1760, ref: 'SC-009', isLoss: true },
+                    { date: '2025-12-04', displayDate: '04-Dec-25', jobId: 'JC-RP-005', type: 'Repackaging Job', particulars: 'Retail bag repacking', inward: '-', loss: 10, outward: '-', balance: 1760, ref: 'SC-009', isLoss: true },
                     { date: '2025-12-05', displayDate: '05-Dec-25', jobId: 'DC-OUT-009', type: 'Outward Job', particulars: 'Export freight port dispatch', inward: '-', loss: '-', outward: 1760, balance: 0, ref: 'INV-009' }
                 ],
                 losses: [
                     { jobId: 'JC-CR-009', process: 'Crushing Job', input: 1840, output: 1810, loss: 30, lossPct: '1.63%', salesContract: 'SC-009' },
                     { jobId: 'JC-PM-009', process: 'Powdering/Mixing Job', input: 1810, output: 1770, loss: 40, lossPct: '2.21%', salesContract: 'SC-009' },
-                    { jobId: 'JC-RP-005', process: 'Repackageing Job', input: 1770, output: 1760, loss: 10, lossPct: '0.56%', salesContract: 'SC-009' }
+                    { jobId: 'JC-RP-005', process: 'Repackaging Job', input: 1770, output: 1760, loss: 10, lossPct: '0.56%', salesContract: 'SC-009' }
                 ]
             },
             {
@@ -1383,19 +1546,99 @@
             });
         }
 
+
+
+        // Professional report summary card used across all modules
+        function getReportSummaryStats(filteredData) {
+            const totalInward = filteredData.reduce((sum, r) => sum + r.inwarded, 0);
+            const totalDispatched = filteredData.reduce((sum, r) => sum + r.dispatched, 0);
+            const totalOrdered = filteredData.reduce((sum, r) => sum + r.ordered, 0);
+            const totalLoss = filteredData.reduce((sum, r) => sum + r.losses.reduce((a, l) => a + l.loss, 0), 0);
+            const revenue = filteredData.reduce((sum, r) => sum + (r.dispatched * r.salesRate), 0);
+            const cost = filteredData.reduce((sum, r) => sum + (r.inwarded * r.purchaseRate), 0);
+            const grossMargin = revenue - cost;
+            const lossPct = totalInward > 0 ? ((totalLoss / totalInward) * 100) : 0;
+            const fulfillmentPct = totalOrdered > 0 ? ((totalDispatched / totalOrdered) * 100) : 0;
+            const highRiskJobs = filteredData.flatMap(r => r.losses).filter(l => parseFloat(l.lossPct) >= 2.5).length;
+            return { totalInward, totalDispatched, totalOrdered, totalLoss, revenue, cost, grossMargin, lossPct, fulfillmentPct, highRiskJobs };
+        }
+
+        function getHealthChip(stats) {
+            if (stats.highRiskJobs > 0 || stats.lossPct >= 2.5) return '<span class="status-chip status-risk">Needs Attention</span>';
+            if (stats.lossPct >= 2 || stats.fulfillmentPct < 98) return '<span class="status-chip status-watch">Monitor Closely</span>';
+            return '<span class="status-chip status-good">Healthy</span>';
+        }
+
+        function renderReportSummary(filteredData, title, description) {
+            const stats = getReportSummaryStats(filteredData);
+            const healthChip = getHealthChip(stats);
+            return `
+                <div class="report-summary-card">
+                    <div>
+                        <div class="summary-title">
+                            <span class="dot"></span>
+                            <h2>${title}</h2>
+                            ${healthChip}
+                        </div>
+                        <p class="summary-text">${description}</p>
+                        <p class="summary-text" style="margin-top:8px;">Current selection includes <strong>${filteredData.length}</strong> contract batches. Total inward material is <strong>${stats.totalInward.toLocaleString('en-IN')} KG</strong>, dispatched quantity is <strong>${stats.totalDispatched.toLocaleString('en-IN')} KG</strong>, and total process loss is <strong>${stats.totalLoss.toLocaleString('en-IN')} KG</strong>.</p>
+                        <div class="summary-actions no-print">
+                            <button class="btn-action" onclick="exportCurrentReport()">Export Current View</button>
+                            <button class="btn-action btn-primary" onclick="window.print()">Print / Save PDF</button>
+                        </div>
+                    </div>
+                    <div class="insight-grid">
+                        <div class="insight-tile">
+                            <div class="insight-label">Avg Loss Rate</div>
+                            <div class="insight-value">${stats.lossPct.toFixed(2)}%</div>
+                            <div class="insight-note">Target benchmark: below 2.50%</div>
+                        </div>
+                        <div class="insight-tile">
+                            <div class="insight-label">Fulfillment</div>
+                            <div class="insight-value">${stats.fulfillmentPct.toFixed(1)}%</div>
+                            <div class="insight-note">Dispatched vs ordered quantity</div>
+                        </div>
+                        <div class="insight-tile">
+                            <div class="insight-label">Gross Margin</div>
+                            <div class="insight-value">₹${stats.grossMargin.toLocaleString('en-IN')}</div>
+                            <div class="insight-note">Revenue minus procurement cost</div>
+                        </div>
+                        <div class="insight-tile">
+                            <div class="insight-label">Risk Jobs</div>
+                            <div class="insight-value">${stats.highRiskJobs}</div>
+                            <div class="insight-note">Stages with loss ≥ 2.50%</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function getViewSummaryDescription(viewKey) {
+            const descriptions = {
+                'loss-report': 'This report gives management a clean view of process yield, annual inward vs outward movement, product revenue share, and high-loss production stages that require action.',
+                'sales-contracts': 'This report explains customer contract fulfillment in simple terms and provides a traceability certificate for every sales contract, linking dispatch back to purchase and production stages.',
+                'purchase-contracts': 'This report tracks supplier purchase contracts from inward receipt to processing ledger, making it easy to audit quantity movement, loss, dispatch, and balance.',
+                'machines': 'This report converts job-card loss data into machine-level performance, helping identify which production assets need maintenance, tuning, or closer supervision.',
+                'stock': 'This report separates raw whole-spice stock and finished powder stock with valuation, making inventory position easy to review for operations and finance teams.',
+                'customers-report': 'This report summarizes customer-wise orders, dispatches, sales revenue, cost, and gross margin so commercial performance is easy to compare.',
+                'suppliers-report': 'This report summarizes supplier contribution by batches, delivered weight, average purchase price, procurement value, and share of total inward material.'
+            };
+            return descriptions[viewKey] || 'Professional operational report summary.';
+        }
+
         // View Controller Router
         function renderActiveView() {
             const filteredData = getFilteredReports();
 
             // Set titles and headers dynamically
             const viewHeaderInfo = {
-                'loss-report': { t: 'Material Loss Report', s: 'Corporate dashboard mapping yield extractions, financial margins, and machine losses' },
-                'sales-contracts': { t: 'Sales Contracts', s: 'Customer contract status, dispatch records, and conformity certificates' },
-                'purchase-contracts': { t: 'Purchase Contracts', s: 'Raw procurement shipments, supplier records, and process audits' },
-                'machines': { t: 'Machines', s: 'Live yield losses and throughput performance per active machine' },
-                'stock': { t: 'Stock', s: 'Inventory balance sheet and valuation of Whole Spices vs Finished Powders' },
-                'customers-report': { t: 'Customers Report', s: 'Commercial orders, gross margins, and fulfillment logs' },
-                'suppliers-report': { t: 'Suppliers Report', s: 'Supplier deliveries, average procurement cost, and raw material shares' }
+                'loss-report': { t: 'Material Loss Report', s: 'Executive view of inward weight, process loss, fulfillment, and commercial margin' },
+                'sales-contracts': { t: 'Sales Contracts', s: 'Customer-wise sales contracts with dispatch fulfillment and traceability certificate' },
+                'purchase-contracts': { t: 'Purchase Contracts', s: 'Supplier procurement contracts with inward receipt and full process ledger' },
+                'machines': { t: 'Machines', s: 'Machine-wise throughput, yield recovery, and operating risk status' },
+                'stock': { t: 'Stock', s: 'Current stock, finished goods balance, and inventory valuation' },
+                'customers-report': { t: 'Customers Report', s: 'Customer profitability, order fulfillment, and revenue contribution' },
+                'suppliers-report': { t: 'Suppliers Report', s: 'Supplier contribution, procurement value, and delivered material share' }
             };
 
             const info = viewHeaderInfo[appState.activeView];
@@ -1505,6 +1748,8 @@
                 return;
             }
 
+            const summaryHtml = renderReportSummary(filteredData, 'Material Loss Executive Summary', getViewSummaryDescription('loss-report'));
+
             // Extract high-loss operations (>2.5% loss on any job card)
             const alerts = [];
             filteredData.forEach(r => {
@@ -1525,6 +1770,8 @@
             });
 
             domElements.dynamicBody.innerHTML = `
+                ${summaryHtml}
+
                 <!-- Graphs Grid -->
                 <div class="chart-row">
                     <div class="chart-card">
@@ -1672,7 +1919,7 @@
                 }
             });
 
-            // Process stage average losses (Crushing, Powdering/Mixing, Repackageing)
+            // Process stage average losses (Crushing, Powdering/Mixing, Repackaging)
             const processLossMap = {};
             filteredData.forEach(r => {
                 r.losses.forEach(l => {
@@ -1718,7 +1965,11 @@
                 return r.salesType === appState.salesTypeFilter;
             });
 
+            const summaryHtml = renderReportSummary(filteredSales, 'Sales Contract Performance Summary', getViewSummaryDescription('sales-contracts'));
+
             domElements.dynamicBody.innerHTML = `
+                ${summaryHtml}
+
                 <!-- Local vs Export selector tabs -->
                 <div class="no-print" style="display:flex; justify-content:space-between; align-items:center;">
                     <div class="section-tabs">
@@ -1751,7 +2002,7 @@
                             </thead>
                             <tbody>
                                 ${filteredSales.length === 0 ? `
-                                    <tr><td colspan="9" class="text-center" style="padding:30px; color:var(--text-muted);">No sales contracts matches search filter.</td></tr>
+                                    <tr><td colspan="9" class="text-center" style="padding:30px; color:var(--text-muted);">No sales contracts match the current filters.</td></tr>
                                 ` : filteredSales.map(r => {
                                     const totalLoss = r.losses.reduce((a, b) => a + b.loss, 0);
                                     const fulfillment = ((r.dispatched / r.ordered) * 100).toFixed(1);
@@ -1906,7 +2157,11 @@
                 return r.purchaseType === appState.purchaseTypeFilter;
             });
 
+            const summaryHtml = renderReportSummary(filteredPurchases, 'Purchase Contract Audit Summary', getViewSummaryDescription('purchase-contracts'));
+
             domElements.dynamicBody.innerHTML = `
+                ${summaryHtml}
+
                 <!-- Sub-filters Local vs Import -->
                 <div class="no-print" style="display:flex; justify-content:space-between; align-items:center;">
                     <div class="section-tabs">
@@ -1939,7 +2194,7 @@
                             </thead>
                             <tbody>
                                 ${filteredPurchases.length === 0 ? `
-                                    <tr><td colspan="9" class="text-center" style="padding:30px; color:var(--text-muted);">No purchase contracts matches filter.</td></tr>
+                                    <tr><td colspan="9" class="text-center" style="padding:30px; color:var(--text-muted);">No purchase contracts match the current filters.</td></tr>
                                 ` : filteredPurchases.map(r => `
                                     <tr>
                                         <td><strong>${r.purchaseContract}</strong></td>
@@ -2054,7 +2309,7 @@
                 { id: 'MC-01', name: 'Primary Crusher MC-01', type: 'Industrial Crusher', process: 'Crushing Job', status: 'Active' },
                 { id: 'MC-02', name: 'Fine Pin Mill MC-02', type: 'Pulverizer Mill', process: 'Powdering/Mixing Job', status: 'Active' },
                 { id: 'MC-03', name: 'Ribbon Blender MC-03', type: 'Spice Blending Machine', process: 'Powdering/Mixing Job', status: 'Idle' },
-                { id: 'MC-04', name: 'Auto-Packer Unit MC-04', type: 'Repackageing Machine', process: 'Repackageing Job', status: 'Active' }
+                { id: 'MC-04', name: 'Auto-Packer Unit MC-04', type: 'Repackaging Machine', process: 'Repackaging Job', status: 'Active' }
             ];
 
             // Compute Live Loads
@@ -2093,7 +2348,11 @@
                 };
             });
 
+            const summaryHtml = renderReportSummary(filteredData, 'Machine Efficiency Summary', getViewSummaryDescription('machines'));
+
             domElements.dynamicBody.innerHTML = `
+                ${summaryHtml}
+
                 <div class="product-block">
                     <div class="product-block-header">
                         <h3>Active Processing Machinery Metrics</h3>
@@ -2215,7 +2474,11 @@
                 });
             });
 
+            const summaryHtml = renderReportSummary(filteredData, 'Inventory Position Summary', getViewSummaryDescription('stock'));
+
             domElements.dynamicBody.innerHTML = `
+                ${summaryHtml}
+
                 <!-- Stock KPIs -->
                 <div class="kpi-grid">
                     <div class="kpi-card">
@@ -2305,10 +2568,14 @@
                 customerMap[r.customer].cost += (r.inwarded * r.purchaseRate);
             });
 
+            const summaryHtml = renderReportSummary(filteredData, 'Customer Profitability Summary', getViewSummaryDescription('customers-report'));
+
             domElements.dynamicBody.innerHTML = `
+                ${summaryHtml}
+
                 <div class="product-block">
                     <div class="product-block-header">
-                        <h3>Customer Order Fulfillments &amp; Profit Yields</h3>
+                        <h3>Customer Order Fulfillment &amp; Profit Yield</h3>
                         <button class="btn-action" onclick="exportTableToCSV('customersReportTable', 'CustomersReport.csv')">Export CSV</button>
                     </div>
                     
@@ -2380,7 +2647,11 @@
                 totalInwardWeight += r.inwarded;
             });
 
+            const summaryHtml = renderReportSummary(filteredData, 'Supplier Procurement Summary', getViewSummaryDescription('suppliers-report'));
+
             domElements.dynamicBody.innerHTML = `
+                ${summaryHtml}
+
                 <div class="product-block">
                     <div class="product-block-header">
                         <h3>Raw Material Procurement &amp; Supplier Volume Share</h3>
@@ -2434,7 +2705,59 @@
             `;
         }
 
-        // Tab-Delimited CSV Sheet Downloader Utility
+
+
+        // Smart export router for currently visible report
+        function exportCurrentReport() {
+            const exportMap = {
+                'sales-contracts': ['salesContractsTable', 'SalesContracts_CurrentView.csv'],
+                'purchase-contracts': ['purchaseContractsTable', 'PurchaseContracts_CurrentView.csv'],
+                'machines': ['machinesTable', 'Machines_CurrentView.csv'],
+                'stock': ['stockTable', 'Stock_CurrentView.csv'],
+                'customers-report': ['customersReportTable', 'Customers_CurrentView.csv'],
+                'suppliers-report': ['suppliersReportTable', 'Suppliers_CurrentView.csv']
+            };
+
+            if (appState.activeView === 'loss-report') {
+                exportLossSummaryCSV();
+                return;
+            }
+
+            const mapped = exportMap[appState.activeView];
+            if (mapped) exportTableToCSV(mapped[0], mapped[1]);
+        }
+
+        function exportLossSummaryCSV() {
+            const data = getFilteredReports();
+            const rows = [[
+                'Purchase Contract', 'Sales Contract', 'Product', 'Customer', 'Supplier', 'Inwarded KG', 'Dispatched KG', 'Total Loss KG', 'Loss %', 'Gross Margin INR', 'Risk Status'
+            ]];
+
+            data.forEach(r => {
+                const totalLoss = r.losses.reduce((sum, l) => sum + l.loss, 0);
+                const lossPct = r.inwarded > 0 ? ((totalLoss / r.inwarded) * 100).toFixed(2) : '0.00';
+                const margin = (r.dispatched * r.salesRate) - (r.inwarded * r.purchaseRate);
+                const riskStatus = parseFloat(lossPct) >= 2.5 ? 'Needs Attention' : parseFloat(lossPct) >= 2 ? 'Monitor Closely' : 'Healthy';
+                rows.push([r.purchaseContract, r.salesContract, r.product, r.customer, r.supplier, r.inwarded, r.dispatched, totalLoss, lossPct + '%', margin, riskStatus]);
+            });
+
+            downloadCSVRows(rows, 'MaterialLoss_CurrentView.csv');
+        }
+
+        function downloadCSVRows(rows, filename) {
+            const csvString = rows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+            const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', filename);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // CSV Sheet Downloader Utility
         function exportTableToCSV(tableId, filename) {
             const table = document.getElementById(tableId);
             if (!table) return;
