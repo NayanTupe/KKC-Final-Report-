@@ -1047,6 +1047,18 @@
                 <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
                 Suppliers Report
             </button>
+            <button class="nav-item" data-tab="profitability-report">
+                <svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"></path><polyline points="14 7 21 7 21 14"></polyline></svg>
+                Profitability Report
+            </button>
+            <button class="nav-item" data-tab="pending-dispatch-report">
+                <svg viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+                Pending Dispatch
+            </button>
+            <button class="nav-item" data-tab="monthly-trend-report">
+                <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                Monthly Trend
+            </button>
         </nav>
 
         <!-- Sidebar Filters -->
@@ -1512,9 +1524,12 @@
             localStorage.setItem('kkc-theme', nextTheme);
             updateThemeIcons();
             
-            // Redraw charts if dashboard is active
+            // Redraw charts if chart-based reports are active
             if (appState.activeView === 'loss-report') {
                 renderLossReportCharts(getFilteredReports());
+            }
+            if (appState.activeView === 'monthly-trend-report') {
+                renderActiveView();
             }
         }
 
@@ -1621,7 +1636,10 @@
                 'machines': 'This report converts job-card loss data into machine-level performance, helping identify which production assets need maintenance, tuning, or closer supervision.',
                 'stock': 'This report separates raw whole-spice stock and finished powder stock with valuation, making inventory position easy to review for operations and finance teams.',
                 'customers-report': 'This report summarizes customer-wise orders, dispatches, sales revenue, cost, and gross margin so commercial performance is easy to compare.',
-                'suppliers-report': 'This report summarizes supplier contribution by batches, delivered weight, average purchase price, procurement value, and share of total inward material.'
+                'suppliers-report': 'This report summarizes supplier contribution by batches, delivered weight, average purchase price, procurement value, and share of total inward material.',
+                'profitability-report': 'This report shows product-wise and customer-wise business profitability with revenue, procurement cost, gross margin, and margin percentage for management review.',
+                'pending-dispatch-report': 'This report highlights contract-wise pending dispatch quantity, shortfall percentage, and priority status so the team can close open deliveries faster.',
+                'monthly-trend-report': 'This report gives month-wise movement of inward weight, dispatched quantity, process loss, revenue, and gross margin to understand business performance trends.'
             };
             return descriptions[viewKey] || 'Professional operational report summary.';
         }
@@ -1638,7 +1656,10 @@
                 'machines': { t: 'Machines', s: 'Machine-wise throughput, yield recovery, and operating risk status' },
                 'stock': { t: 'Stock', s: 'Current stock, finished goods balance, and inventory valuation' },
                 'customers-report': { t: 'Customers Report', s: 'Customer profitability, order fulfillment, and revenue contribution' },
-                'suppliers-report': { t: 'Suppliers Report', s: 'Supplier contribution, procurement value, and delivered material share' }
+                'suppliers-report': { t: 'Suppliers Report', s: 'Supplier contribution, procurement value, and delivered material share' },
+                'profitability-report': { t: 'Profitability Report', s: 'Product-wise and customer-wise revenue, cost, gross margin, and margin percentage' },
+                'pending-dispatch-report': { t: 'Pending Dispatch Report', s: 'Open dispatch quantity, fulfillment gap, and priority status by sales contract' },
+                'monthly-trend-report': { t: 'Monthly Trend Report', s: 'Monthly inward, outward, loss, revenue, and gross margin trend analysis' }
             };
 
             const info = viewHeaderInfo[appState.activeView];
@@ -1670,6 +1691,15 @@
                     break;
                 case 'suppliers-report':
                     renderSuppliersReportView(filteredData);
+                    break;
+                case 'profitability-report':
+                    renderProfitabilityReportView(filteredData);
+                    break;
+                case 'pending-dispatch-report':
+                    renderPendingDispatchReportView(filteredData);
+                    break;
+                case 'monthly-trend-report':
+                    renderMonthlyTrendReportView(filteredData);
                     break;
             }
         }
@@ -2694,6 +2724,349 @@
             `;
         }
 
+
+        // ========================================================
+        // 8. VIEW RENDER: PROFITABILITY REPORT
+        // ========================================================
+        function renderProfitabilityReportView(filteredData) {
+            if (filteredData.length === 0) {
+                domElements.dynamicBody.innerHTML = renderEmptyState();
+                return;
+            }
+
+            const summaryHtml = renderReportSummary(filteredData, 'Profitability Management Summary', getViewSummaryDescription('profitability-report'));
+
+            const rows = filteredData.map(r => {
+                const revenue = r.dispatched * r.salesRate;
+                const cost = r.inwarded * r.purchaseRate;
+                const grossMargin = revenue - cost;
+                const marginPct = revenue > 0 ? ((grossMargin / revenue) * 100) : 0;
+                const totalLoss = r.losses.reduce((sum, l) => sum + l.loss, 0);
+                const lossPct = r.inwarded > 0 ? ((totalLoss / r.inwarded) * 100) : 0;
+                const status = marginPct >= 25 && lossPct < 2.5 ? 'High Margin' : marginPct >= 15 ? 'Stable' : 'Low Margin';
+                return { ...r, revenue, cost, grossMargin, marginPct, totalLoss, lossPct, status };
+            }).sort((a, b) => b.grossMargin - a.grossMargin);
+
+            const topProductMap = {};
+            rows.forEach(r => {
+                if (!topProductMap[r.product]) topProductMap[r.product] = { product: r.product, revenue: 0, cost: 0, margin: 0, batches: 0 };
+                topProductMap[r.product].revenue += r.revenue;
+                topProductMap[r.product].cost += r.cost;
+                topProductMap[r.product].margin += r.grossMargin;
+                topProductMap[r.product].batches += 1;
+            });
+            const productRows = Object.values(topProductMap).sort((a, b) => b.margin - a.margin);
+
+            domElements.dynamicBody.innerHTML = `
+                ${summaryHtml}
+
+                <div class="product-block">
+                    <div class="product-block-header">
+                        <h3>Contract-wise Profitability Register</h3>
+                        <button class="btn-action" onclick="exportTableToCSV('profitabilityReportTable', 'ProfitabilityReport.csv')">Export CSV</button>
+                    </div>
+                    <div class="table-container">
+                        <table id="profitabilityReportTable">
+                            <thead>
+                                <tr>
+                                    <th>Sales Contract</th>
+                                    <th>Customer</th>
+                                    <th>Product</th>
+                                    <th class="text-right">Revenue</th>
+                                    <th class="text-right">Cost</th>
+                                    <th class="text-right">Gross Margin</th>
+                                    <th class="text-right">Margin %</th>
+                                    <th class="text-right">Loss %</th>
+                                    <th class="text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${rows.map(r => `
+                                    <tr>
+                                        <td><strong>${r.salesContract}</strong></td>
+                                        <td>${r.customer}</td>
+                                        <td><span class="tag tag-primary">${r.product}</span></td>
+                                        <td class="text-right">₹${r.revenue.toLocaleString('en-IN')}</td>
+                                        <td class="text-right">₹${r.cost.toLocaleString('en-IN')}</td>
+                                        <td class="text-right" style="font-weight:800; color:${r.grossMargin >= 0 ? 'var(--success)' : 'var(--danger)'};">₹${r.grossMargin.toLocaleString('en-IN')}</td>
+                                        <td class="text-right"><strong>${r.marginPct.toFixed(1)}%</strong></td>
+                                        <td class="text-right" style="color:${r.lossPct >= 2.5 ? 'var(--danger)' : 'var(--text-main)'}; font-weight:700;">${r.lossPct.toFixed(2)}%</td>
+                                        <td class="text-center"><span class="tag ${r.status === 'High Margin' ? 'tag-success' : r.status === 'Stable' ? 'tag-warning' : 'tag-danger'}">${r.status}</span></td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="product-block">
+                    <div class="product-block-header">
+                        <h3>Product-wise Margin Ranking</h3>
+                    </div>
+                    <div class="table-container">
+                        <table id="productProfitTable">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th class="text-right">Batches</th>
+                                    <th class="text-right">Revenue</th>
+                                    <th class="text-right">Cost</th>
+                                    <th class="text-right">Gross Margin</th>
+                                    <th class="text-right">Margin %</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${productRows.map(p => {
+                                    const pct = p.revenue > 0 ? ((p.margin / p.revenue) * 100).toFixed(1) : '0.0';
+                                    return `
+                                        <tr>
+                                            <td><strong>${p.product}</strong></td>
+                                            <td class="text-right">${p.batches}</td>
+                                            <td class="text-right">₹${p.revenue.toLocaleString('en-IN')}</td>
+                                            <td class="text-right">₹${p.cost.toLocaleString('en-IN')}</td>
+                                            <td class="text-right" style="font-weight:800; color:var(--success);">₹${p.margin.toLocaleString('en-IN')}</td>
+                                            <td class="text-right"><strong>${pct}%</strong></td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ========================================================
+        // 9. VIEW RENDER: PENDING DISPATCH REPORT
+        // ========================================================
+        function renderPendingDispatchReportView(filteredData) {
+            if (filteredData.length === 0) {
+                domElements.dynamicBody.innerHTML = renderEmptyState();
+                return;
+            }
+
+            const summaryHtml = renderReportSummary(filteredData, 'Pending Dispatch Summary', getViewSummaryDescription('pending-dispatch-report'));
+            const pendingRows = filteredData.map(r => {
+                const pendingQty = Math.max(r.ordered - r.dispatched, 0);
+                const pendingPct = r.ordered > 0 ? ((pendingQty / r.ordered) * 100) : 0;
+                const totalLoss = r.losses.reduce((sum, l) => sum + l.loss, 0);
+                const fulfillment = r.ordered > 0 ? ((r.dispatched / r.ordered) * 100) : 0;
+                const priority = pendingPct >= 5 ? 'High Priority' : pendingPct > 0 ? 'Follow Up' : 'Closed';
+                return { ...r, pendingQty, pendingPct, totalLoss, fulfillment, priority };
+            }).sort((a, b) => b.pendingQty - a.pendingQty);
+
+            const totalPending = pendingRows.reduce((sum, r) => sum + r.pendingQty, 0);
+            const openContracts = pendingRows.filter(r => r.pendingQty > 0).length;
+
+            domElements.dynamicBody.innerHTML = `
+                ${summaryHtml}
+
+                <div class="kpi-grid">
+                    <div class="kpi-card active-jobs">
+                        <div class="kpi-header"><span>Open Contracts</span></div>
+                        <h3>${openContracts}</h3>
+                        <div class="kpi-footer">Contracts with pending dispatch</div>
+                    </div>
+                    <div class="kpi-card loss">
+                        <div class="kpi-header"><span>Pending Quantity</span></div>
+                        <h3>${totalPending.toLocaleString('en-IN')} KG</h3>
+                        <div class="kpi-footer">Ordered but not dispatched</div>
+                    </div>
+                    <div class="kpi-card profit">
+                        <div class="kpi-header"><span>Closure Rate</span></div>
+                        <h3>${filteredData.length > 0 ? (((filteredData.length - openContracts) / filteredData.length) * 100).toFixed(1) : '0.0'}%</h3>
+                        <div class="kpi-footer">Fully dispatched contracts</div>
+                    </div>
+                </div>
+
+                <div class="product-block">
+                    <div class="product-block-header">
+                        <h3>Contract-wise Pending Dispatch Tracker</h3>
+                        <button class="btn-action" onclick="exportTableToCSV('pendingDispatchTable', 'PendingDispatchReport.csv')">Export CSV</button>
+                    </div>
+                    <div class="table-container">
+                        <table id="pendingDispatchTable">
+                            <thead>
+                                <tr>
+                                    <th>Sales Contract</th>
+                                    <th>Customer</th>
+                                    <th>Product</th>
+                                    <th class="text-right">Ordered</th>
+                                    <th class="text-right">Dispatched</th>
+                                    <th class="text-right">Pending</th>
+                                    <th class="text-right">Fulfillment</th>
+                                    <th class="text-right">Process Loss</th>
+                                    <th class="text-center">Priority</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${pendingRows.map(r => `
+                                    <tr class="${r.priority === 'High Priority' ? 'high-loss-row' : ''}">
+                                        <td><strong>${r.salesContract}</strong></td>
+                                        <td>${r.customer}</td>
+                                        <td><span class="tag tag-primary">${r.product}</span></td>
+                                        <td class="text-right">${r.ordered.toLocaleString('en-IN')} KG</td>
+                                        <td class="text-right">${r.dispatched.toLocaleString('en-IN')} KG</td>
+                                        <td class="text-right" style="font-weight:800; color:${r.pendingQty > 0 ? 'var(--danger)' : 'var(--success)'};">${r.pendingQty.toLocaleString('en-IN')} KG</td>
+                                        <td class="text-right"><span class="tag ${r.fulfillment >= 98 ? 'tag-success' : r.fulfillment >= 95 ? 'tag-warning' : 'tag-danger'}">${r.fulfillment.toFixed(1)}%</span></td>
+                                        <td class="text-right">${r.totalLoss.toLocaleString('en-IN')} KG</td>
+                                        <td class="text-center"><span class="tag ${r.priority === 'Closed' ? 'tag-success' : r.priority === 'Follow Up' ? 'tag-warning' : 'tag-danger'}">${r.priority}</span></td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ========================================================
+        // 10. VIEW RENDER: MONTHLY TREND REPORT
+        // ========================================================
+        function renderMonthlyTrendReportView(filteredData) {
+            if (filteredData.length === 0) {
+                domElements.dynamicBody.innerHTML = renderEmptyState();
+                return;
+            }
+
+            const summaryHtml = renderReportSummary(filteredData, 'Monthly Business Trend Summary', getViewSummaryDescription('monthly-trend-report'));
+            const monthMap = {};
+            filteredData.forEach(r => {
+                const key = r.date.slice(0, 7);
+                if (!monthMap[key]) monthMap[key] = { month: key, inward: 0, dispatched: 0, loss: 0, revenue: 0, cost: 0, margin: 0, contracts: 0 };
+                const loss = r.losses.reduce((sum, l) => sum + l.loss, 0);
+                const revenue = r.dispatched * r.salesRate;
+                const cost = r.inwarded * r.purchaseRate;
+                monthMap[key].inward += r.inwarded;
+                monthMap[key].dispatched += r.dispatched;
+                monthMap[key].loss += loss;
+                monthMap[key].revenue += revenue;
+                monthMap[key].cost += cost;
+                monthMap[key].margin += revenue - cost;
+                monthMap[key].contracts += 1;
+            });
+
+            const monthRows = Object.values(monthMap).sort((a, b) => a.month.localeCompare(b.month));
+
+            domElements.dynamicBody.innerHTML = `
+                ${summaryHtml}
+
+                <div class="chart-row">
+                    <div class="chart-card">
+                        <div class="chart-header"><h3>Monthly Inward vs Dispatch Trend</h3></div>
+                        <div class="chart-container"><canvas id="monthlyVolumeChart"></canvas></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-header"><h3>Monthly Gross Margin Trend</h3></div>
+                        <div class="chart-container"><canvas id="monthlyMarginChart"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="product-block">
+                    <div class="product-block-header">
+                        <h3>Month-wise Operational &amp; Financial Trend</h3>
+                        <button class="btn-action" onclick="exportTableToCSV('monthlyTrendTable', 'MonthlyTrendReport.csv')">Export CSV</button>
+                    </div>
+                    <div class="table-container">
+                        <table id="monthlyTrendTable">
+                            <thead>
+                                <tr>
+                                    <th>Month</th>
+                                    <th class="text-right">Contracts</th>
+                                    <th class="text-right">Inward</th>
+                                    <th class="text-right">Dispatched</th>
+                                    <th class="text-right">Loss</th>
+                                    <th class="text-right">Loss %</th>
+                                    <th class="text-right">Revenue</th>
+                                    <th class="text-right">Gross Margin</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${monthRows.map(m => {
+                                    const lossPct = m.inward > 0 ? ((m.loss / m.inward) * 100).toFixed(2) : '0.00';
+                                    return `
+                                        <tr>
+                                            <td><strong>${m.month}</strong></td>
+                                            <td class="text-right">${m.contracts}</td>
+                                            <td class="text-right">${m.inward.toLocaleString('en-IN')} KG</td>
+                                            <td class="text-right">${m.dispatched.toLocaleString('en-IN')} KG</td>
+                                            <td class="text-right" style="color:var(--danger); font-weight:700;">${m.loss.toLocaleString('en-IN')} KG</td>
+                                            <td class="text-right"><strong>${lossPct}%</strong></td>
+                                            <td class="text-right">₹${m.revenue.toLocaleString('en-IN')}</td>
+                                            <td class="text-right" style="font-weight:800; color:var(--success);">₹${m.margin.toLocaleString('en-IN')}</td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+
+            setTimeout(() => renderMonthlyTrendCharts(monthRows), 50);
+        }
+
+        function renderMonthlyTrendCharts(monthRows) {
+            if (chartInstances.monthlyVolume) chartInstances.monthlyVolume.destroy();
+            if (chartInstances.monthlyMargin) chartInstances.monthlyMargin.destroy();
+
+            const volumeCanvas = document.getElementById('monthlyVolumeChart');
+            const marginCanvas = document.getElementById('monthlyMarginChart');
+            if (!volumeCanvas || !marginCanvas) return;
+
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const labelColor = isDark ? '#94a3b8' : '#64748b';
+            const gridColor = isDark ? '#232c43' : '#f1f5f9';
+            const labels = monthRows.map(m => m.month);
+
+            chartInstances.monthlyVolume = new Chart(volumeCanvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        { label: 'Inward KG', data: monthRows.map(m => m.inward), backgroundColor: 'rgba(79, 70, 229, 0.85)', borderRadius: 4 },
+                        { label: 'Dispatched KG', data: monthRows.map(m => m.dispatched), backgroundColor: 'rgba(16, 185, 129, 0.85)', borderRadius: 4 },
+                        { label: 'Loss KG', data: monthRows.map(m => m.loss), backgroundColor: 'rgba(244, 63, 94, 0.8)', borderRadius: 4 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: labelColor, font: { family: 'Outfit' } } } },
+                    scales: {
+                        x: { grid: { color: 'transparent' }, ticks: { color: labelColor } },
+                        y: { grid: { color: gridColor }, ticks: { color: labelColor } }
+                    }
+                }
+            });
+
+            chartInstances.monthlyMargin = new Chart(marginCanvas.getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Gross Margin INR',
+                        data: monthRows.map(m => m.margin),
+                        borderColor: 'rgba(16, 185, 129, 0.9)',
+                        backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                        tension: 0.35,
+                        fill: true,
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: labelColor, font: { family: 'Outfit' } } } },
+                    scales: {
+                        x: { grid: { color: 'transparent' }, ticks: { color: labelColor } },
+                        y: { grid: { color: gridColor }, ticks: { color: labelColor } }
+                    }
+                }
+            });
+        }
+
+
         // Conforms generic Empty State UI template
         function renderEmptyState() {
             return `
@@ -2715,7 +3088,10 @@
                 'machines': ['machinesTable', 'Machines_CurrentView.csv'],
                 'stock': ['stockTable', 'Stock_CurrentView.csv'],
                 'customers-report': ['customersReportTable', 'Customers_CurrentView.csv'],
-                'suppliers-report': ['suppliersReportTable', 'Suppliers_CurrentView.csv']
+                'suppliers-report': ['suppliersReportTable', 'Suppliers_CurrentView.csv'],
+                'profitability-report': ['profitabilityReportTable', 'Profitability_CurrentView.csv'],
+                'pending-dispatch-report': ['pendingDispatchTable', 'PendingDispatch_CurrentView.csv'],
+                'monthly-trend-report': ['monthlyTrendTable', 'MonthlyTrend_CurrentView.csv']
             };
 
             if (appState.activeView === 'loss-report') {
